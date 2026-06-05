@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>IoT Sensor Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg:      #0a0e1a;
+      --panel:   #0f1628;
+      --border:  #1e2d50;
+      --red:     #ff3b5c;
+      --cyan:    #00e5ff;
+      --green:   #00ff9d;
+      --yellow:  #ffe600;
+      --text:    #cdd6f4;
+      --dim:     #6c7a9c;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Exo 2', sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* ── Scanline overlay ───────────────────────────── */
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,229,255,0.015) 2px,
+        rgba(0,229,255,0.015) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    header h1 {
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 22px;
+      color: var(--cyan);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    #statusDot {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    #statusDot span.dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.3; }
+    }
+
+    /* ── Alert bar ──────────────────────────────────── */
+    #alertBox {
+      display: none;
+      background: linear-gradient(90deg, var(--red), #b5002d);
+      color: white;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 14px;
+      letter-spacing: 2px;
+      padding: 12px 20px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      text-align: center;
+      animation: flash 0.8s infinite alternate;
+    }
+
+    @keyframes flash {
+      from { opacity: 1; }
+      to   { opacity: 0.6; }
+    }
+
+    /* ── Stat cards ─────────────────────────────────── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+    }
+
+    .card.cyan::after  { background: var(--cyan); }
+    .card.red::after   { background: var(--red);  }
+    .card.green::after { background: var(--green);}
+    .card.yellow::after{ background: var(--yellow);}
+
+    .card label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+    }
+
+    .card .val {
+      font-size: 36px;
+      font-weight: 800;
+      margin-top: 6px;
+      line-height: 1;
+    }
+
+    .card.cyan  .val { color: var(--cyan);   text-shadow: 0 0 20px rgba(0,229,255,0.4); }
+    .card.red   .val { color: var(--red);    text-shadow: 0 0 20px rgba(255,59,92,0.4); }
+    .card.green .val { color: var(--green);  text-shadow: 0 0 20px rgba(0,255,157,0.4); }
+    .card.yellow .val{ color: var(--yellow); text-shadow: 0 0 20px rgba(255,230,0,0.4); }
+
+    /* ── Chart panel ────────────────────────────────── */
+    .chart-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+    }
+
+    .chart-panel h2 {
+      font-size: 13px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+      margin-bottom: 20px;
+    }
+
+    canvas { max-height: 300px; }
+
+    footer {
+      margin-top: 20px;
+      text-align: right;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 12px;
+      color: var(--dim);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>⬡ IoT Sensor Dashboard</h1>
+    <div id="statusDot">
+      <span class="dot"></span>
+      <span id="statusText">Connecting…</span>
+    </div>
+  </header>
+
+  <div id="alertBox">⚠ HIGH TEMPERATURE ALERT — THRESHOLD EXCEEDED</div>
+
+  <div class="cards">
+    <div class="card cyan">
+      <label>Sensor ID</label>
+      <div class="val" id="cardSensor">—</div>
+    </div>
+    <div class="card red">
+      <label>Temperature</label>
+      <div class="val" id="cardTemp">—</div>
+    </div>
+    <div class="card green">
+      <label>Humidity</label>
+      <div class="val" id="cardHumidity">—</div>
+    </div>
+    <div class="card yellow">
+      <label>Total Readings</label>
+      <div class="val" id="cardCount">—</div>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <h2>Live Sensor Feed — Last 15 Readings</h2>
+    <canvas id="chart"></canvas>
+  </div>
+
+  <footer id="lastUpdated">Last updated: —</footer>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
