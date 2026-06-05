@@ -107,4 +107,5 @@ pytest tests/test_api.py -v
 
 ## Screenshots
 
-*(Add screenshots of the running dashboard here)*
+<img width="1851" height="908" alt="Screenshot 2026-06-04 143659" src="https://github.com/user-attachments/assets/7b16cf08-e3de-4a9e-b9a5-a258369214de" />
+
